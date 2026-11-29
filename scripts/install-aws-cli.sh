@@ -19,4 +19,8 @@ gpg --batch --status-fd 1 --verify install.sh.sig install.sh \
 bash install.sh --system --quiet ${AWS_CLI_VERSION:+--version "$AWS_CLI_VERSION"}
 aws --version
 
+# Bash tab completion, lazy-loaded by bash-completion on first <TAB>
+mkdir -p /usr/local/share/bash-completion/completions
+echo "complete -C /usr/local/bin/aws_completer aws" > /usr/local/share/bash-completion/completions/aws
+
 cd /; rm -rf "$T"

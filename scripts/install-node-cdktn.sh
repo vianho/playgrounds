@@ -31,5 +31,10 @@ npm install -g "pnpm@$PNPM_VERSION" "cdktn-cli@$CDKTN_VERSION"
 pnpm --version
 cdktn --version
 
+# Bash tab completion, lazy-loaded by bash-completion on first <TAB>.
+# yargs picks the script flavour from $SHELL, so force bash.
+mkdir -p /usr/local/share/bash-completion/completions
+SHELL=/bin/bash CHECKPOINT_DISABLE=1 cdktn completion > /usr/local/share/bash-completion/completions/cdktn
+
 npm cache clean --force
 cd /; rm -rf "$T"

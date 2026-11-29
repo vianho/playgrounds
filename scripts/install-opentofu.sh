@@ -27,4 +27,8 @@ grep " $TOFU_TARBALL\$" "$TOFU_SUMS" | sha256sum -c -
 tar -xzf "$TOFU_TARBALL" -C /usr/local/bin --no-same-owner tofu
 tofu version
 
+# Bash tab completion, lazy-loaded by bash-completion on first <TAB>
+mkdir -p /usr/local/share/bash-completion/completions
+echo "complete -C /usr/local/bin/tofu tofu" > /usr/local/share/bash-completion/completions/tofu
+
 cd /; rm -rf "$T"
