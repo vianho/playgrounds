@@ -2,7 +2,7 @@
 #
 #   make build                      # build aws-emulator-cdktn:dev locally
 #   make up shell                   # boot it with systemd, open a laborant shell
-#   make release V=v2               # tag + push -> GitHub Actions builds and pushes
+#   make release V=v1.2.0           # tag + push -> GitHub Actions builds and pushes
 #   make build P=<other-playground> # any target works for any playground dir
 
 P     ?= aws-emulator-cdktn
@@ -11,6 +11,10 @@ OWNER ?= vianho
 IMAGE := ghcr.io/$(OWNER)/playgrounds
 REF   := $(IMAGE):$(P)-$(V)
 CTR   := pg-$(P)
+
+# Release versions are semver with a leading v: v1.2.3, or v1.2.3-rc.1 for a
+# pre-release. No "+build" suffix: '+' isn't allowed in image tags.
+SEMVER_RE := ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$$
 
 # labctl installs outside PATH; the playground name is the manifest's `name:`
 export PATH := $(HOME)/.iximiuz/labctl/bin:$(PATH)
@@ -46,7 +50,7 @@ push: ## Push the image by hand (CI normally does this; needs `podman login ghcr
 	podman push $(REF)
 
 release: ## Git-tag P/V and push it; GitHub Actions builds + pushes the image
-	@case "$(V)" in v[0-9]*) ;; *) echo "set V=vN, e.g. make release V=v2"; exit 1 ;; esac
+	@echo "$(V)" | grep -Eq '$(SEMVER_RE)' || { echo "V must be semver like v1.2.3 (or v1.2.3-rc.1), got '$(V)'"; exit 1; }
 	git tag $(P)/$(V)
 	git push origin $(P)/$(V)
 
