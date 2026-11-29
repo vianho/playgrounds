@@ -1,0 +1,62 @@
+kind: playground
+name: aws-emulator-cdktn-9f3d1037
+base: flexbox
+title: AWS Emulator Playground with CDK Terrain
+description: A local emulator of the AWS APIs to test your infrastructure code without an AWS account.
+categories:
+  - cloud
+  - iac
+playground:
+  networks:
+    - name: local
+      subnet: 172.16.0.0/24
+  machines:
+    - name: aws-emulator
+      users:
+        - name: root
+        - name: laborant
+          default: true
+      network:
+        interfaces:
+          - network: local
+      drives:
+        - source: oci://ghcr.io/vianho/playgrounds:aws-emulator-cdktn-v1
+          mount: /
+          size: 20GiB
+      resources:
+        cpuCount: 2
+        ramSize: 4GiB
+  tabs:
+    - id: ide-aws-emulator
+      kind: ide
+      name: IDE
+      machine: aws-emulator
+      default: false
+      enabled: true
+    - id: terminal-aws-emulator
+      kind: terminal
+      name: Term
+      machine: aws-emulator
+      default: false
+      enabled: true
+  initTasks:
+    init_wait_emulator:
+      init: true
+      machine: aws-emulator
+      user: laborant
+      timeout_seconds: 60
+      run: |
+        for i in $(seq 60); do
+          curl -sf --cacert /home/laborant/.aws/emulator/9297/ca.pem \
+            https://127.0.0.1:9297/__admin/health && exit 0
+          sleep 1
+        done
+        echo "AWS Emulator did not become healthy" >&2
+        exit 1
+  accessControl:
+    canList:
+      - owner
+    canRead:
+      - owner
+    canStart:
+      - owner

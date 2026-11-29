@@ -1,0 +1,15 @@
+[Unit]
+Description=AWS Emulator
+After=network-online.target
+
+[Service]
+User=laborant
+Environment=HOME=/home/laborant
+Environment=EMULATOR_TELEMETRY=off
+ExecStart=/usr/bin/aws-emulator --port 9297
+Restart=on-failure
+MemoryMax=2G
+MemorySwapMax=0
+
+[Install]
+WantedBy=multi-user.target
