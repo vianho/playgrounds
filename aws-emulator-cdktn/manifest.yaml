@@ -6,6 +6,87 @@ description: A local emulator of the AWS APIs to test your infrastructure code w
 categories:
   - cloud
   - iac
+markdown: |-
+  An AWS sandbox in your browser, no AWS account required.
+
+  This playground runs [AWS Emulator](https://docs.aws.amazon.com/emulator/latest/userguide/what-is-service.html), a local emulator of the AWS APIs, on a Linux VM together with the AWS CLI, [CDK Terrain (cdktn)](https://cdktn.io) and [OpenTofu](https://opentofu.org).
+
+  Use it to try out AWS APIs, prototype infrastructure code with CDK Terrain or OpenTofu, or see what the emulator can (and can't yet) do, without creating real resources or a bill.
+
+  ::remark-box
+  ---
+  kind: warning
+  ---
+  This is a learning and testing environment. Nothing here talks to real AWS, so never paste real AWS credentials into it.
+  ::
+
+  ## What's inside
+
+  | **Tool** | **Version** | **Notes** |
+  |---|---|---|
+  | **AWS Emulator** | 1.0.822 | systemd service `aws-emulator`, HTTPS on `127.0.0.1:9297` |
+  | **AWS CLI** | v2 | Command: `aws` |
+  | **CDK Terrain CLI** | 0.25.1 | Command: `cdktn`, with OpenTofu engine |
+  | **OpenTofu** | 1.13.10 | Command: `tofu` |
+  | **Node.js** | 24.22.3 | with pnpm 12.23.0 |
+
+  Tab completion works for `aws`, `tofu` and `cdktn`.
+
+  ## How it's wired
+
+  The emulator starts at boot as a systemd service, and every shell (the terminal tab and the IDE terminal) points the AWS CLI and SDKs at the AWS Emulator through environment variables set in `/etc/profile.d/aws-emulator.sh`:
+
+  - `AWS_ENDPOINT_URL=https://127.0.0.1:9297` sends every AWS request to the emulator.
+  - `AWS_SHARED_CREDENTIALS_FILE` and `AWS_CONFIG_FILE` point at the credentials and config the emulator generates in `~/.aws/emulator/9297/` each time it starts.
+  - `AWS_CA_BUNDLE` points at `~/.aws/emulator/ca-bundle.pem`, which trusts both the emulator's TLS certificate (new at every start) and the S3 Control proxy below.
+  - `AWS_ENDPOINT_URL_S3_CONTROL=https://localhost:9298` sends S3 Control requests through a small TLS proxy (`s3control-proxy` service). The SDKs put the account ID in front of the S3 Control host name (`000000000000.localhost`), which the emulator's own certificate doesn't cover yet ([aws/aws-emulator#56](https://github.com/aws/aws-emulator/issues/56)). Without the proxy, the AWS provider can't read S3 bucket tags, so every S3 bucket in your stack would fail to deploy.
+  - `TERRAFORM_BINARY_NAME=tofu` makes `cdktn` run OpenTofu.
+
+  The emulator acts as a single AWS account, `000000000000`, in `us-east-1`. It keeps everything in memory, so restarting it gives you a clean slate
+
+  ## Getting started
+
+  **1. Check that you're talking to the emulator**
+
+  ```bash
+  aws sts get-caller-identity
+  ```
+
+  The `Account` should be `000000000000`.
+
+  **2. Write your infrastructure code with CDK Terrain**
+
+  ```bash
+  mkdir hello-cdktn && cd hello-cdktn
+  cdktn init --template=typescript --local
+  npm install @cdktn/provider-aws
+  ```
+
+  Define your stack in `main.ts`, then run `cdktn deploy`. The prebuilt AWS provider bindings are large (around 600 MB), so the install takes a while.
+
+  ## Known limitations
+
+  - Operations the emulator doesn't implement yet return HTTP 501 `NotImplemented`. Check the fidelity scores on the [AWS Emulator releases page](https://github.com/aws/aws-emulator/releases).
+  - The emulator accepts any region, but doesn't keep resources separate by region.
+  - Telemetry is off in this playground.
+
+  ## Troubleshooting
+
+  ```bash
+  systemctl status aws-emulator          # is the AWS Emulator running?
+  systemctl status s3control-proxy       # is the S3 Control proxy running?
+  sudo journalctl -u aws-emulator -n 50  # recent emulator logs
+  curl -s --cacert ~/.aws/emulator/ca-bundle.pem https://127.0.0.1:9297/__admin/health               # prints "ok"
+  curl -s --cacert ~/.aws/emulator/ca-bundle.pem https://000000000000.localhost:9298/__admin/health  # "ok" through the proxy
+  ```
+
+  ## Learn more
+
+  - [AWS Emulator user guide](https://docs.aws.amazon.com/emulator/latest/userguide/what-is-service.html)
+  - [CDK Terrain documentation](https://cdktn.io)
+  - [OpenTofu documentation](https://opentofu.org/docs/)
+
+  Happy hacking!
 playground:
   networks:
     - name: local
@@ -46,12 +127,16 @@ playground:
       user: laborant
       timeout_seconds: 60
       run: |
+        # Ready = the emulator answers directly AND through the S3 Control
+        # proxy, both verified with the combined CA bundle the shells use.
+        B=/home/laborant/.aws/emulator/ca-bundle.pem
         for i in $(seq 60); do
-          curl -sf --cacert /home/laborant/.aws/emulator/9297/ca.pem \
-            https://127.0.0.1:9297/__admin/health && exit 0
+          curl -sf --cacert "$B" https://127.0.0.1:9297/__admin/health >/dev/null &&
+            curl -sf --cacert "$B" https://000000000000.localhost:9298/__admin/health >/dev/null &&
+            exit 0
           sleep 1
         done
-        echo "AWS Emulator did not become healthy" >&2
+        echo "AWS Emulator or the S3 Control proxy did not become healthy" >&2
         exit 1
   accessControl:
     canList:

@@ -1,12 +1,15 @@
 [Unit]
 Description=AWS Emulator
-After=network-online.target
+After=network-online.target s3control-proxy.service
+Wants=s3control-proxy.service
 
 [Service]
 User=laborant
 Environment=HOME=/home/laborant
 Environment=EMULATOR_TELEMETRY=off
 ExecStart=/usr/bin/aws-emulator --port 9297
+# Rebuild ~/.aws/emulator/ca-bundle.pem to include the emulator's CA & the S3 Control proxy CA
+ExecStartPost=/usr/local/libexec/s3control-proxy bundle
 Restart=on-failure
 MemoryMax=2G
 MemorySwapMax=0

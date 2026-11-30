@@ -4,6 +4,12 @@ ARG LAB_USER=laborant
 # The base image defaults to USER laborant; installs below need root.
 USER root
 
+# Packages from Ubuntu: socat for the S3 Control TLS proxy
+RUN set -eux; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends socat; \
+    rm -rf /var/lib/apt/lists/*
+
 # Install AWS Emulator
 ARG EMULATOR_VERSION=1.0.822
 ARG EMULATOR_URL=https://downloads.aws.com/aws-emulator/packages/aws-emulator/LTS
@@ -43,6 +49,12 @@ RUN echo '[ -r /etc/profile.d/aws-emulator.sh ] && . /etc/profile.d/aws-emulator
 # Copy AWS Emulator Systemd Service file
 COPY aws-emulator.service /etc/systemd/system/aws-emulator.service
 RUN systemctl enable aws-emulator
+
+# TLS proxy so S3 Control requests (000000000000.localhost) reach the emulator
+# (https://github.com/aws/aws-emulator/issues/56)
+COPY --chmod=0755 s3control-proxy.sh /usr/local/libexec/s3control-proxy
+COPY s3control-proxy.service /etc/systemd/system/s3control-proxy.service
+RUN systemctl enable s3control-proxy
 
 # Restore the base image's default user
 USER $LAB_USER

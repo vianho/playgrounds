@@ -1,0 +1,14 @@
+[Unit]
+Description=TLS proxy for S3 Control requests to the AWS Emulator (000000000000.localhost:9298)
+Documentation=https://github.com/aws/aws-emulator/issues/56
+Before=aws-emulator.service
+
+[Service]
+ExecStartPre=/usr/local/libexec/s3control-proxy setup
+ExecStart=/usr/bin/socat \
+  openssl-listen:9298,bind=127.0.0.1,reuseaddr,fork,cert=/etc/s3control-proxy/cert.pem,key=/etc/s3control-proxy/key.pem,verify=0 \
+  openssl:127.0.0.1:9297,verify=0
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
