@@ -170,8 +170,8 @@ playground:
         exit 1
   accessControl:
     canList:
-      - owner
+      - anyone
     canRead:
-      - owner
+      - anyone
     canStart:
-      - owner
+      - anyone
