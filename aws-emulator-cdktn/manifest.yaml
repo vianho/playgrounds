@@ -89,7 +89,7 @@ markdown: |-
   }
 
   const app = new App();
-  const stack = new MyStack(app, "aws_instance");
+  new MyStack(app, "aws_instance");
 
   app.synth();
   ```
