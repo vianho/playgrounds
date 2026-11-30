@@ -11,6 +11,11 @@ NODE_TARBALL="node-v$NODE_VERSION-linux-x64.tar.gz"
 
 T="$(mktemp -d)"; cd "$T"
 export GNUPGHOME="$T/gnupg"; mkdir -m 700 "$GNUPGHOME"
+# The base image sets HOME=/home/laborant even for root build steps, so npm,
+# pnpm and cdktn would leave root-owned caches there (~/.npm,
+# ~/.terraform.d/plugin-cache) that laborant can't write. Give them a
+# throwaway home that's deleted with $T.
+export HOME="$T/home"; mkdir -p "$HOME"
 
 curl -fsSLO "$NODE_DIST/$NODE_TARBALL"
 curl -fsSLO "$NODE_DIST/SHASUMS256.txt.asc"
@@ -36,5 +41,5 @@ cdktn --version
 mkdir -p /usr/local/share/bash-completion/completions
 SHELL=/bin/bash CHECKPOINT_DISABLE=1 cdktn completion > /usr/local/share/bash-completion/completions/cdktn
 
-npm cache clean --force
+# npm's cache lived in $HOME, so it goes away with $T
 cd /; rm -rf "$T"

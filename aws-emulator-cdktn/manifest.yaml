@@ -58,17 +58,47 @@ markdown: |-
 
   ```bash
   mkdir hello-cdktn && cd hello-cdktn
-  cdktn init --template=typescript --local
-  npm install @cdktn/provider-aws
+  cdktn init --template=typescript-pnpm --local
+  pnpm add @cdktn/provider-aws
   ```
 
-  Define your stack in `main.ts`, then run `cdktn deploy`. The prebuilt AWS provider bindings are large (around 600 MB), so the install takes a while.
+  Define your stack in `main.ts` (taken from [cdktn docs](https://cdktn.io/docs/tutorials/build-aws))
+  ```ts
+  import { Construct } from "constructs";
+  import { App, TerraformOutput, TerraformStack } from "cdktn";
+  import { AwsProvider } from "@cdktn/provider-aws/lib/provider";
+  import { Instance } from "@cdktn/provider-aws/lib/instance";
+
+  class MyStack extends TerraformStack {
+    constructor(scope: Construct, id: string) {
+      super(scope, id);
+
+      new AwsProvider(this, "AWS", {
+        region: "us-east-1",
+      });
+
+      const ec2Instance = new Instance(this, "compute", {
+        ami: "ami-01456a894f71116f2",
+        instanceType: "t2.micro",
+      });
+
+      new TerraformOutput(this, "public_ip", {
+        value: ec2Instance.publicIp,
+      });
+    }
+  }
+
+  const app = new App();
+  const stack = new MyStack(app, "aws_instance");
+
+  app.synth();
+  ```
+
+  Run `cdktn deploy` to synthesize and deploy your stack to AWS Emulator. Note that the prebuilt AWS provider bindings are large, so the install takes a while.
 
   ## Known limitations
 
   - Operations the emulator doesn't implement yet return HTTP 501 `NotImplemented`. Check the fidelity scores on the [AWS Emulator releases page](https://github.com/aws/aws-emulator/releases).
-  - The emulator accepts any region, but doesn't keep resources separate by region.
-  - Telemetry is off in this playground.
 
   ## Troubleshooting
 
@@ -106,7 +136,7 @@ playground:
           size: 20GiB
       resources:
         cpuCount: 2
-        ramSize: 4GiB
+        ramSize: 6GiB
   tabs:
     - id: ide-aws-emulator
       kind: ide
