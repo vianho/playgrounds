@@ -131,7 +131,7 @@ playground:
         interfaces:
           - network: local
       drives:
-        - source: oci://ghcr.io/vianho/playgrounds:aws-emulator-cdktn-v1.0.0
+        - source: oci://ghcr.io/vianho/playgrounds:aws-emulator-cdktn-v1.0.1
           mount: /
           size: 20GiB
       resources:
