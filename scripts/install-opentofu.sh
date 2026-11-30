@@ -11,6 +11,9 @@ TOFU_SUMS="tofu_${TOFU_VERSION}_SHA256SUMS"
 
 T="$(mktemp -d)"; cd "$T"
 export GNUPGHOME="$T/gnupg"; mkdir -m 700 "$GNUPGHOME"
+# The base image sets HOME=/home/laborant even for root build steps, and tofu
+# creates ~/.terraform.d when it runs. Keep it out of laborant's home.
+export HOME="$T/home"; mkdir -p "$HOME"
 
 curl -fsSLO "$TOFU_URL/$TOFU_TARBALL"
 curl -fsSLO "$TOFU_URL/$TOFU_SUMS"
